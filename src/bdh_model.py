@@ -9,13 +9,13 @@ class RoPEPositionalEncoding(nn.Module):
     def __init__(self, d: int, max_len: int = 10000):
         super().__init__()
         self.d = d
-        # Create frequency bands
+       
         inv_freq = 1.0 / (10000 ** (torch.arange(0, d, 2).float() / d))
         self.register_buffer('inv_freq', inv_freq)
 
     def forward(self, x: torch.Tensor, seq_len: int) -> torch.Tensor:
         """Apply RoPE to input tensor."""
-        # x: (B, H, T, n//H)
+       
         t = torch.arange(seq_len, device=x.device).type_as(self.inv_freq)
         freqs = torch.einsum('i,j->ij', t, self.inv_freq)
         emb = torch.cat([freqs, freqs], dim=-1)
@@ -23,7 +23,7 @@ class RoPEPositionalEncoding(nn.Module):
         cos = emb.cos()[:, None, :]  # (T, 1, d)
         sin = emb.sin()[:, None, :]  # (T, 1, d)
 
-        # Rotate pairs of features
+       
         x1 = x[..., ::2]
         x2 = x[..., 1::2]
 
@@ -76,7 +76,7 @@ class LinearAttentionWithState(nn.Module):
         """
         B, H, T, n_h = Q.shape
 
-        # Apply RoPE for temporal decay (ALiBi alternative)
+       
         if self.use_rope:
             Q_rot = self.rope(Q, T)
             K_rot = self.rope(K, T)
@@ -84,24 +84,20 @@ class LinearAttentionWithState(nn.Module):
             Q_rot = Q
             K_rot = K
 
-        # Output accumulator
+        
         output = torch.zeros(B, H, T, self.d, device=Q.device)
 
-        # Process each timestep sequentially (crucial for state)
+       
         for t in range(T):
-            q_t = Q_rot[:, :, t, :]  # (B, H, n//H)
-            k_t = K_rot[:, :, t, :]  # (B, H, n//H)
-            v_t = V[:, :, t, :]  # (B, H, d)
+            q_t = Q_rot[:, :, t, :]  
+            k_t = K_rot[:, :, t, :]  
+            v_t = V[:, :, t, :]  
 
-            # Query current state: a_t = ρ @ q_t
-            # ρ shape: (n//H, d)
-            # q_t shape: (B, H, n//H)
-            # output: (B, H, d)
+            
             a_t = torch.einsum('nd,bhn->bhd', self.rho, q_t)
             output[:, :, t, :] = a_t
 
-            # Update state with Hebbian rule: ρ += v_t ⊗ k_t^T
-            # This is the KEY innovation from BDH paper!
+           
             if update_state:
                 # Average over batch for single state
                 v_avg = v_t.mean(dim=0)  # (H, d)
