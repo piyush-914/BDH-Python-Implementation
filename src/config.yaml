@@ -1,0 +1,30 @@
+# BDH Architecture Config
+model:
+  n: 16384              # Neurons (reduced for faster training)
+  d: 256                # Hidden dimension
+  L: 6                  # Layers (reduced)
+  H: 4                  # Heads
+  dropout: 0.1
+
+# Training Config
+training:
+  batch_size: 2
+  learning_rate: 1e-3
+  weight_decay: 0.1
+  epochs: 10
+  warmup_steps: 500
+  gradient_clip: 1.0
+
+# Data Config
+data:
+  chunk_size: 512       # Characters per chunk
+  overlap: 50
+  max_chunks: 100       # Reduced for speed
+
+# Paths
+paths:
+  books_dir: "./data/books/"
+  train_csv: "./data/train.csv"
+  test_csv: "./data/test.csv"
+  checkpoint_dir: "./checkpoints/"
+  results_csv: "./results.csv"
